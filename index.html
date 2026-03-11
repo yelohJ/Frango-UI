@@ -1,0 +1,1105 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Frango UAI — Sistema de Gestão</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+:root {
+  /* fundo branco limpo */
+  --bg:        #FFFFFF;
+  --surface:   #FFFFFF;
+  --surface2:  #F5F5F5;
+  --border:    #E8E8E8;
+  --border2:   #D0D0D0;
+  --text:      #111111;
+  --text2:     #4A4A4A;
+  --text3:     #9A9A9A;
+
+  /* VERMELHO — cor principal (botões, links, destaques) */
+  --accent:    #C8000C;
+  --accent-h:  #A80008;
+  --accent-bg: #FFF0F1;
+  --accent-t:  #C8000C;
+
+  /* VERDE — sucesso, ativo, entregue */
+  --danger:    #0F8C3A;
+  --danger-bg: #E8F8EE;
+  --danger-t:  #0F8C3A;
+
+  /* AMARELO — atenção, em andamento */
+  --warn:      #C08800;
+  --warn-bg:   #FFF8DC;
+  --warn-t:    #C08800;
+
+  /* aliases semânticos para o HTML existente */
+  --success:    #0F8C3A;
+  --success-bg: #E8F8EE;
+  --success-t:  #0F8C3A;
+
+  --sidebar-w: 220px;
+  --topbar-h:  54px;
+  --mono: 'DM Mono', monospace;
+  --sans: 'DM Sans', sans-serif;
+  --radius: 8px;
+}
+
+html, body {
+  font-family: var(--sans);
+  background: var(--bg);
+  color: var(--text);
+  height: 100vh;
+  overflow: hidden;
+}
+
+/* ── LAYOUT ── */
+#app { display: flex; height: 100vh; overflow: hidden; }
+
+/* ── SIDEBAR ── */
+#sidebar {
+  width: var(--sidebar-w);
+  background: var(--surface);
+  border-right: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  overflow: hidden;
+}
+.sb-brand {
+  display: flex; align-items: center; gap: 10px;
+  padding: 18px 18px 16px;
+  border-bottom: 1px solid var(--border);
+  position: relative;
+}
+.sb-brand::after {
+  content: '';
+  position: absolute;
+  bottom: 0; left: 0; right: 0;
+  height: 2px;
+  background: linear-gradient(90deg, #C8000C 0%, #D4A000 50%, #0F8C3A 100%);
+}
+.sb-brand-icon {
+  width: 32px; height: 32px; border-radius: 8px;
+  background: var(--accent); display: flex;
+  align-items: center; justify-content: center;
+  font-size: 16px; flex-shrink: 0;
+}
+.sb-brand-name { font-size: 14px; font-weight: 700; color: var(--text); }
+.sb-brand-tag  { font-size: 10px; color: var(--text3); font-weight: 500; margin-top: 1px; }
+
+.sb-nav { flex: 1; padding: 10px 8px; overflow-y: auto; }
+.sb-nav::-webkit-scrollbar { display: none; }
+
+.sb-section-label {
+  font-size: 10px; font-weight: 600; color: var(--text3);
+  text-transform: uppercase; letter-spacing: .6px;
+  padding: 10px 10px 4px;
+}
+.sb-item {
+  display: flex; align-items: center; gap: 9px;
+  padding: 8px 10px; border-radius: 6px;
+  cursor: pointer; transition: background .12s;
+  margin-bottom: 1px; text-decoration: none;
+}
+.sb-item:hover { background: var(--surface2); }
+.sb-item.active { background: var(--accent-bg); }
+.sb-item svg { width: 16px; height: 16px; stroke: var(--text3); fill: none; stroke-width: 1.8; flex-shrink: 0; transition: stroke .12s; }
+.sb-item span { font-size: 13px; font-weight: 500; color: var(--text2); transition: color .12s; }
+.sb-item.active svg { stroke: var(--accent-t); }
+.sb-item.active span { color: var(--accent-t); font-weight: 600; }
+.sb-item .sb-badge {
+  margin-left: auto; background: var(--danger-bg); color: var(--danger-t);
+  font-size: 10px; font-weight: 700; padding: 1px 6px;
+  border-radius: 20px; font-family: var(--mono);
+}
+
+.sb-footer {
+  padding: 12px 8px;
+  border-top: 1px solid var(--border);
+}
+.sb-user {
+  display: flex; align-items: center; gap: 9px;
+  padding: 8px 10px; border-radius: 6px;
+  cursor: pointer; transition: background .12s;
+}
+.sb-user:hover { background: var(--surface2); }
+.sb-avatar {
+  width: 28px; height: 28px; border-radius: 50%;
+  background: var(--accent); color: #fff;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 11px; font-weight: 700; flex-shrink: 0;
+}
+.sb-user-info { flex: 1; min-width: 0; }
+.sb-user-name { font-size: 12px; font-weight: 600; color: var(--text); }
+.sb-user-role { font-size: 10px; color: var(--text3); }
+
+/* ── MAIN ── */
+#main { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+
+/* ── TOPBAR ── */
+#topbar {
+  height: var(--topbar-h);
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  border-top: 3px solid transparent;
+  background-image: linear-gradient(var(--surface), var(--surface)),
+                    linear-gradient(90deg, #C8000C 0%, #D4A000 50%, #0F8C3A 100%);
+  background-origin: border-box;
+  background-clip: padding-box, border-box;
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 0 24px; flex-shrink: 0; gap: 16px;
+}
+.topbar-title { font-size: 16px; font-weight: 700; color: var(--text); }
+.topbar-sub   { font-size: 12px; color: var(--text3); margin-top: 1px; }
+.topbar-right { display: flex; align-items: center; gap: 10px; margin-left: auto; }
+.topbar-btn {
+  display: flex; align-items: center; gap: 6px;
+  padding: 6px 12px; border-radius: var(--radius);
+  border: 1px solid var(--border); background: var(--surface);
+  font-family: var(--sans); font-size: 12px; font-weight: 600;
+  color: var(--text2); cursor: pointer; transition: all .12s;
+}
+.topbar-btn:hover { border-color: var(--border2); background: var(--surface2); }
+.topbar-btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+.topbar-btn.primary:hover { background: var(--accent-h); }
+.topbar-btn svg { width: 14px; height: 14px; stroke: currentColor; fill: none; stroke-width: 2; }
+.topbar-notif {
+  width: 32px; height: 32px; border-radius: var(--radius);
+  border: 1px solid var(--border); background: var(--surface);
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer; position: relative; font-size: 14px;
+  transition: background .12s;
+}
+.topbar-notif:hover { background: var(--surface2); }
+.notif-dot {
+  position: absolute; top: 5px; right: 5px;
+  width: 6px; height: 6px; background: var(--danger-t);
+  border-radius: 50%; border: 1.5px solid var(--surface);
+}
+
+/* ── CONTENT ── */
+#content {
+  flex: 1; overflow-y: auto; padding: 24px;
+  background: var(--bg);
+}
+#content::-webkit-scrollbar { width: 6px; }
+#content::-webkit-scrollbar-track { background: transparent; }
+#content::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 3px; }
+
+/* ── PAGES ── */
+.page { display: none; animation: fadeIn .15s ease; }
+.page.active { display: block; }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+/* ── GRID UTILS ── */
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+.grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+.grid-main { display: grid; grid-template-columns: 1fr 340px; gap: 16px; }
+.gap-16 { display: flex; flex-direction: column; gap: 16px; }
+
+/* ── CARD ── */
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+.card-head {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 14px 16px 12px;
+  border-bottom: 1px solid var(--border);
+}
+.card-title { font-size: 13px; font-weight: 600; color: var(--text); }
+.card-action { font-size: 12px; font-weight: 600; color: var(--accent-t); cursor: pointer; }
+.card-action:hover { text-decoration: underline; }
+.card-body { padding: 16px; }
+.card-body-flush { padding: 0; }
+
+/* ── STAT ── */
+.stat {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 16px;
+}
+.stat-label { font-size: 11px; font-weight: 600; color: var(--text3); text-transform: uppercase; letter-spacing: .5px; margin-bottom: 6px; }
+.stat-value { font-family: var(--mono); font-size: 32px; color: var(--text); line-height: 1; }
+.stat-value.accent  { color: var(--accent-t); }
+.stat-value.success { color: #0F8C3A; }
+.stat-value.danger  { color: var(--accent-t); }
+.stat-value.warn    { color: var(--warn-t); }
+.stat-sub { font-size: 11px; color: var(--text3); margin-top: 6px; }
+
+/* ── PILL ── */
+.pill {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 3px 8px; border-radius: 20px;
+  font-size: 11px; font-weight: 600; white-space: nowrap;
+}
+.pill-dot { width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
+.p-green  { background: #E8F8EE; color: #0F8C3A; }
+.p-red    { background: var(--accent-bg); color: var(--accent-t); }
+.p-warn   { background: var(--warn-bg);   color: var(--warn-t); }
+.p-yellow { background: var(--warn-bg); color: var(--warn-t); }
+.p-gray   { background: var(--surface2);  color: var(--text2); }
+
+/* ── ALERT ── */
+.alert {
+  display: flex; align-items: flex-start; gap: 10px;
+  padding: 10px 14px; border-radius: var(--radius);
+  font-size: 12px; line-height: 1.5; margin-bottom: 10px;
+}
+.alert:last-child { margin-bottom: 0; }
+.alert-icon { font-size: 13px; flex-shrink: 0; font-style: normal; margin-top: 1px; }
+.a-danger { background: var(--danger-bg); color: var(--danger); border: 1px solid #FFBCC0; }
+.a-warn   { background: var(--warn-bg);   color: var(--warn);   border: 1px solid #FFD966; }
+.a-green  { background: var(--accent-bg); color: var(--accent); border: 1px solid #90D9A8; }
+
+/* ── TABLE ── */
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+thead th {
+  text-align: left; padding: 10px 14px;
+  font-size: 11px; font-weight: 600; color: var(--text3);
+  text-transform: uppercase; letter-spacing: .5px;
+  background: var(--surface2); border-bottom: 1px solid var(--border);
+}
+tbody td { padding: 11px 14px; border-bottom: 1px solid var(--border); color: var(--text); vertical-align: middle; }
+tbody tr:last-child td { border-bottom: none; }
+tbody tr:hover td { background: var(--surface2); }
+.td-mono { font-family: var(--mono); font-size: 12px; }
+
+/* ── CHART ── */
+.bar-chart { display: flex; align-items: flex-end; gap: 6px; height: 80px; }
+.bar { flex: 1; border-radius: 3px 3px 0 0; background: var(--accent-bg); transition: background .2s; }
+.bar.now { background: var(--accent-t); }
+.bar.past { background: #FFD8DA; }
+.bar-labels { display: flex; justify-content: space-between; padding-top: 6px; }
+.bar-labels span { font-size: 10px; color: var(--text3); }
+
+/* ── PROGRESS ── */
+.prog { background: var(--surface2); border-radius: 3px; height: 5px; overflow: hidden; margin-top: 6px; }
+.prog-fill { height: 100%; border-radius: 3px; transition: width .4s ease; }
+.pf-g { background: var(--accent-t); }
+.pf-r { background: var(--danger-t); }
+.pf-w { background: var(--warn-t); }
+
+/* ── KANBAN ── */
+.kanban { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+.k-col { background: var(--surface2); border-radius: var(--radius); padding: 12px; }
+.k-col-head { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+.k-col-title { font-size: 12px; font-weight: 600; color: var(--text2); }
+.k-count { font-family: var(--mono); font-size: 11px; color: var(--text3); background: var(--surface); padding: 1px 7px; border-radius: 20px; border: 1px solid var(--border); }
+.k-card {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 6px; padding: 10px 12px; margin-bottom: 7px;
+  cursor: pointer; transition: box-shadow .12s;
+}
+.k-card:hover { box-shadow: 0 2px 8px rgba(0,0,0,.08); }
+.k-card.urgent { border-left: 3px solid var(--danger-t); }
+.k-num  { font-family: var(--mono); font-size: 11px; color: var(--text3); }
+.k-name { font-size: 12px; font-weight: 600; color: var(--text); margin-top: 3px; }
+.k-det  { font-size: 11px; color: var(--text2); margin-top: 2px; }
+.k-foot { display: flex; align-items: center; justify-content: space-between; margin-top: 8px; }
+.k-time { font-family: var(--mono); font-size: 10px; color: var(--text3); }
+
+/* ── LIST ── */
+.list-row {
+  display: flex; align-items: center; gap: 12px;
+  padding: 10px 16px; border-bottom: 1px solid var(--border);
+  transition: background .1s; cursor: pointer;
+}
+.list-row:last-child { border-bottom: none; }
+.list-row:hover { background: var(--surface2); }
+.li-icon { width: 32px; height: 32px; border-radius: 7px; background: var(--surface2); display: flex; align-items: center; justify-content: center; font-size: 14px; flex-shrink: 0; }
+.li-info { flex: 1; min-width: 0; }
+.li-name { font-size: 13px; font-weight: 500; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.li-sub  { font-size: 11px; color: var(--text3); margin-top: 1px; }
+.li-right { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+
+/* ── FUNC GRID ── */
+.func-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; }
+.func-card {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 16px 12px; text-align: center;
+  transition: border-color .12s;
+}
+.func-card:hover { border-color: var(--border2); }
+.func-av {
+  width: 40px; height: 40px; border-radius: 50%;
+  background: var(--surface2); margin: 0 auto 10px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 18px; border: 1px solid var(--border);
+}
+.func-av.admin { background: var(--accent-bg); border-color: var(--accent-t); }
+.func-name { font-size: 12px; font-weight: 600; color: var(--text); }
+.func-role { font-size: 10px; color: var(--text3); margin-top: 2px; }
+.func-num  { font-family: var(--mono); font-size: 22px; color: var(--accent-t); margin-top: 10px; }
+.func-nl   { font-size: 10px; color: var(--text3); }
+
+/* ── CHAT ── */
+.chat-wrap { display: grid; grid-template-columns: 220px 1fr; height: 420px; }
+.chat-list { border-right: 1px solid var(--border); overflow-y: auto; }
+.chat-list::-webkit-scrollbar { display: none; }
+.chat-contact {
+  display: flex; align-items: center; gap: 10px;
+  padding: 10px 14px; border-bottom: 1px solid var(--border);
+  cursor: pointer; transition: background .1s;
+}
+.chat-contact:hover, .chat-contact.active { background: var(--surface2); }
+.chat-av { width: 32px; height: 32px; border-radius: 50%; background: var(--surface2); display: flex; align-items: center; justify-content: center; font-size: 14px; flex-shrink: 0; }
+.chat-cname { font-size: 12px; font-weight: 600; color: var(--text); }
+.chat-clast { font-size: 10px; color: var(--text3); margin-top: 1px; }
+.chat-main { display: flex; flex-direction: column; overflow: hidden; }
+.chat-header { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-bottom: 1px solid var(--border); }
+.chat-messages { flex: 1; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+.chat-messages::-webkit-scrollbar { width: 4px; }
+.chat-messages::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 2px; }
+.msg { max-width: 65%; }
+.msg-in  { align-self: flex-start; }
+.msg-out { align-self: flex-end; }
+.msg-bubble { padding: 9px 12px; font-size: 12px; line-height: 1.5; border-radius: 8px; }
+.msg-in  .msg-bubble { background: var(--surface2); border: 1px solid var(--border); color: var(--text); border-radius: 3px 8px 8px 8px; }
+.msg-out .msg-bubble { background: var(--accent); color: #fff; border-radius: 8px 3px 8px 8px; }
+.msg-time { font-size: 10px; color: var(--text3); margin-top: 3px; font-family: var(--mono); }
+.msg-out .msg-time { text-align: right; }
+.chat-bar { display: flex; gap: 8px; padding: 10px 14px; border-top: 1px solid var(--border); }
+.chat-in-field { flex: 1; background: var(--surface2); border: 1px solid var(--border); border-radius: 6px; padding: 8px 12px; font-family: var(--sans); font-size: 13px; color: var(--text); outline: none; }
+.chat-in-field:focus { border-color: var(--border2); }
+.chat-send { background: var(--accent); border: none; border-radius: 6px; padding: 8px 16px; color: #fff; font-family: var(--sans); font-size: 12px; font-weight: 600; cursor: pointer; }
+.chat-send:hover { background: var(--accent-h); }
+
+/* ── MAP ── */
+.map-box {
+  background: var(--surface2); border: 1px solid var(--border);
+  border-radius: var(--radius); height: 260px;
+  display: flex; align-items: center; justify-content: center;
+  position: relative; overflow: hidden;
+}
+.map-grid-bg {
+  position: absolute; inset: 0;
+  background-image: linear-gradient(var(--border) 1px, transparent 1px),
+                    linear-gradient(90deg, var(--border) 1px, transparent 1px);
+  background-size: 28px 28px;
+}
+.map-center { z-index: 1; text-align: center; }
+.map-center p { font-size: 13px; font-weight: 500; color: var(--text2); }
+.map-center p + p { font-size: 11px; color: var(--text3); margin-top: 3px; }
+.map-pin { position: absolute; width: 10px; height: 10px; border-radius: 50%; border: 2px solid var(--surface); box-shadow: 0 1px 4px rgba(0,0,0,.2); animation: ping 2s infinite; }
+@keyframes ping { 0%,100%{transform:scale(1)} 50%{transform:scale(1.4);opacity:.7} }
+.map-pin-label { position: absolute; font-size: 10px; font-weight: 600; color: var(--text2); background: var(--surface); padding: 1px 5px; border-radius: 4px; border: 1px solid var(--border); }
+
+/* ── FLOW ── */
+.flow-steps { display: flex; align-items: center; gap: 0; margin-bottom: 20px; }
+.f-step { flex: 1; background: var(--surface2); border: 1px solid var(--border); border-radius: 8px; padding: 14px 12px; text-align: center; }
+.f-step.done { background: var(--accent-bg); border-color: #0F8C3A; }
+.f-icon { font-size: 20px; margin-bottom: 6px; }
+.f-title { font-size: 12px; font-weight: 600; color: var(--text); }
+.f-desc  { font-size: 10px; color: var(--text3); margin-top: 2px; }
+.f-arrow { color: var(--border2); font-size: 18px; padding: 0 6px; flex-shrink: 0; }
+
+/* ── EST ── */
+.est-row { display: flex; align-items: center; justify-content: space-between; }
+.est-name { font-size: 13px; font-weight: 500; color: var(--text); }
+.est-qty  { font-family: var(--mono); font-size: 13px; font-weight: 500; }
+.est-qty.ok  { color: var(--accent-t); }
+.est-qty.warn{ color: var(--warn-t); }
+.est-qty.bad { color: var(--danger-t); }
+.est-meta { display: flex; justify-content: space-between; font-size: 10px; color: var(--text3); margin-top: 4px; }
+
+/* ── HOME/CAPA ── */
+.capa-hero { padding: 32px 0 28px; }
+.capa-hero h1 { font-size: 26px; font-weight: 700; color: var(--text); }
+.capa-hero p  { font-size: 14px; color: var(--text2); margin-top: 4px; }
+.info-chips { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 16px; }
+.chip { background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 5px 12px; font-size: 12px; font-weight: 500; color: var(--text2); }
+.chip b { color: var(--text); }
+.mod-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 20px; }
+.mod-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px; cursor: pointer; transition: border-color .12s, box-shadow .12s; }
+.mod-card:hover { border-color: var(--border2); box-shadow: 0 2px 8px rgba(0,0,0,.06); }
+.mod-num   { font-family: var(--mono); font-size: 11px; color: var(--text3); }
+.mod-icon  { font-size: 22px; margin: 8px 0 6px; }
+.mod-title { font-size: 14px; font-weight: 600; color: var(--text); }
+.mod-desc  { font-size: 12px; color: var(--text3); margin-top: 3px; }
+
+/* ── LOGIN ── */
+#page-login {
+  display: none; height: 100vh;
+  align-items: center; justify-content: center;
+  background: #FAFAFA;
+}
+#page-login.active { display: flex; }
+.login-box {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 12px; padding: 36px 32px;
+  width: 380px; box-shadow: 0 4px 24px rgba(0,0,0,.08);
+  border-top: 3px solid transparent;
+  background-image: linear-gradient(var(--surface), var(--surface)),
+                    linear-gradient(90deg, #C8000C 0%, #D4A000 50%, #0F8C3A 100%);
+  background-origin: border-box;
+  background-clip: padding-box, border-box;
+}
+.login-logo { display: flex; align-items: center; gap: 10px; margin-bottom: 28px; width: 100%; }
+.login-logo-icon { width: 36px; height: 36px; border-radius: 9px; background: var(--accent); display: flex; align-items: center; justify-content: center; font-size: 18px; }
+.login-logo-name { font-size: 16px; font-weight: 700; color: var(--text); }
+.login-box h2 { font-size: 18px; font-weight: 700; color: var(--text); margin-bottom: 20px; }
+.seg { display: flex; background: var(--surface2); border-radius: 8px; padding: 3px; gap: 3px; margin-bottom: 20px; border: 1px solid var(--border); }
+.seg-opt { flex: 1; padding: 8px; border: none; background: transparent; font-family: var(--sans); font-size: 13px; font-weight: 500; color: var(--text2); cursor: pointer; border-radius: 6px; transition: all .12s; }
+.seg-opt.on { background: var(--surface); color: var(--text); font-weight: 600; box-shadow: 0 1px 4px rgba(0,0,0,.1); }
+.field { margin-bottom: 14px; }
+.label { font-size: 12px; font-weight: 600; color: var(--text2); display: block; margin-bottom: 5px; }
+.input { width: 100%; padding: 9px 12px; background: var(--surface); border: 1px solid var(--border2); border-radius: 7px; font-family: var(--sans); font-size: 13px; color: var(--text); outline: none; transition: border-color .12s; }
+.input:focus { border-color: var(--accent-t); box-shadow: 0 0 0 3px rgba(200,0,12,.15); }
+.login-btn { width: 100%; padding: 10px; background: var(--accent); border: none; border-radius: 7px; color: #fff; font-family: var(--sans); font-size: 14px; font-weight: 600; cursor: pointer; transition: background .12s; margin-top: 4px; }
+.login-btn:hover { background: var(--accent-h); }
+
+/* ── MISC ── */
+.section-label { font-size: 11px; font-weight: 600; color: var(--text3); text-transform: uppercase; letter-spacing: .6px; margin-bottom: 10px; }
+.divider { height: 1px; background: var(--border); margin: 20px 0; }
+.mb-16 { margin-bottom: 16px; }
+.gap-8  { gap: 8px; }
+
+/* ── BRAND PHOTO ── */
+.brand-photo-wrap {
+  position: relative; cursor: pointer; flex-shrink: 0;
+  margin-left: auto;
+}
+.brand-photo {
+  width: 36px; height: 36px; border-radius: 50%;
+  object-fit: cover; border: 2px solid var(--border2);
+  display: block; background: var(--surface2);
+  transition: border-color .15s;
+}
+.brand-photo-wrap:hover .brand-photo { border-color: var(--accent-t); }
+.brand-photo-placeholder {
+  width: 36px; height: 36px; border-radius: 50%;
+  background: var(--surface2); border: 2px dashed var(--border2);
+  display: flex; align-items: center; justify-content: center;
+  transition: all .15s; cursor: pointer;
+}
+.brand-photo-placeholder:hover { border-color: var(--accent-t); background: var(--accent-bg); }
+.brand-photo-placeholder svg { width: 14px; height: 14px; stroke: var(--text3); fill: none; stroke-width: 2; }
+.brand-photo-placeholder:hover svg { stroke: var(--accent-t); }
+.brand-photo-input { display: none; }
+.brand-photo-tooltip {
+  position: absolute; bottom: calc(100% + 6px); right: 0;
+  background: var(--text); color: #fff; font-size: 10px; font-weight: 500;
+  padding: 4px 8px; border-radius: 5px; white-space: nowrap;
+  opacity: 0; pointer-events: none; transition: opacity .15s;
+}
+.brand-photo-wrap:hover .brand-photo-tooltip { opacity: 1; }
+
+/* login variant — slightly larger */
+.brand-photo-wrap.login-variant .brand-photo,
+.brand-photo-wrap.login-variant .brand-photo-placeholder { width: 44px; height: 44px; }
+
+/* sidebar variant */
+.sb-brand-photo-wrap {
+  margin-left: auto; position: relative; cursor: pointer; flex-shrink: 0;
+}
+.sb-brand-photo {
+  width: 32px; height: 32px; border-radius: 50%;
+  object-fit: cover; border: 2px solid var(--border);
+  display: block; background: var(--surface2);
+  transition: border-color .15s;
+}
+.sb-brand-photo-wrap:hover .sb-brand-photo { border-color: var(--accent-t); }
+.sb-brand-photo-placeholder {
+  width: 32px; height: 32px; border-radius: 50%;
+  background: var(--surface2); border: 2px dashed var(--border2);
+  display: flex; align-items: center; justify-content: center;
+  transition: all .15s;
+}
+.sb-brand-photo-placeholder:hover { border-color: var(--accent-t); background: var(--accent-bg); }
+.sb-brand-photo-placeholder svg { width: 12px; height: 12px; stroke: var(--text3); fill: none; stroke-width: 2; }
+.sb-brand-photo-placeholder:hover svg { stroke: var(--accent-t); }
+.sb-brand-photo-tooltip {
+  position: absolute; left: calc(100% + 8px); top: 50%;
+  transform: translateY(-50%);
+  background: var(--text); color: #fff; font-size: 10px; font-weight: 500;
+  padding: 4px 8px; border-radius: 5px; white-space: nowrap;
+  opacity: 0; pointer-events: none; transition: opacity .15s; z-index: 10;
+}
+.sb-brand-photo-wrap:hover .sb-brand-photo-tooltip { opacity: 1; }
+</style>
+</head>
+<body>
+
+<!-- ══ LOGIN ══ -->
+<div id="page-login" class="page active">
+  <div class="login-box">
+    <div class="login-logo">
+      <div class="login-logo-icon">🍗</div>
+      <div class="login-logo-name">Frango UAI</div>
+      <div class="brand-photo-wrap login-variant" onclick="document.getElementById('photo-input-login').click()">
+        <div class="brand-photo-placeholder" id="login-placeholder">
+          <svg viewBox="0 0 24 24"><path d="M23 19a2 2 0 01-2 2H3a2 2 0 01-2-2V8a2 2 0 012-2h4l2-3h6l2 3h4a2 2 0 012 2z"/><circle cx="12" cy="13" r="4"/></svg>
+        </div>
+        <img class="brand-photo" id="login-photo" style="display:none" alt="Foto">
+        <div class="brand-photo-tooltip">Adicionar foto</div>
+        <input type="file" class="brand-photo-input" id="photo-input-login" accept="image/*" onchange="setPhoto(this)">
+      </div>
+    </div>
+    <h2>Entrar no sistema</h2>
+    <div class="seg">
+      <button class="seg-opt on" onclick="seg(this)">Administrador</button>
+      <button class="seg-opt" onclick="seg(this)">Funcionário</button>
+    </div>
+    <div class="field">
+      <label class="label">E-mail</label>
+      <input class="input" type="email" value="carlos@frangouai.com.br">
+    </div>
+    <div class="field">
+      <label class="label">Senha</label>
+      <input class="input" type="password" value="••••••••">
+    </div>
+    <button class="login-btn" onclick="goApp()">Entrar</button>
+  </div>
+</div>
+
+<!-- ══ APP SHELL ══ -->
+<div id="app" style="display:none">
+
+  <!-- SIDEBAR -->
+  <aside id="sidebar">
+    <div class="sb-brand">
+      <div class="sb-brand-icon">🍗</div>
+      <div>
+        <div class="sb-brand-name">Frango UAI</div>
+        <div class="sb-brand-tag">Sistema de Gestão</div>
+      </div>
+      <div class="sb-brand-photo-wrap" onclick="document.getElementById('photo-input-sb').click()">
+        <div class="sb-brand-photo-placeholder" id="sb-placeholder">
+          <svg viewBox="0 0 24 24"><path d="M23 19a2 2 0 01-2 2H3a2 2 0 01-2-2V8a2 2 0 012-2h4l2-3h6l2 3h4a2 2 0 012 2z"/><circle cx="12" cy="13" r="4"/></svg>
+        </div>
+        <img class="sb-brand-photo" id="sb-photo" style="display:none" alt="Foto">
+        <div class="sb-brand-photo-tooltip">Adicionar foto</div>
+        <input type="file" class="brand-photo-input" id="photo-input-sb" accept="image/*" onchange="setPhoto(this)">
+      </div>
+    </div>
+
+    <nav class="sb-nav">
+      <div class="sb-section-label">Menu</div>
+      <div class="sb-item active" id="ni-capa" onclick="nav('capa')">
+        <svg viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/></svg>
+        <span>Início</span>
+      </div>
+      <div class="sb-item" id="ni-dashboard" onclick="nav('dashboard')">
+        <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+        <span>Dashboard</span>
+      </div>
+      <div class="sb-item" id="ni-pedidos" onclick="nav('pedidos')">
+        <svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+        <span>Pedidos</span>
+        <span class="sb-badge">3</span>
+      </div>
+      <div class="sb-item" id="ni-estoque" onclick="nav('estoque')">
+        <svg viewBox="0 0 24 24"><path d="M21 16V8a2 2 0 00-1-1.73l-7-4a2 2 0 00-2 0l-7 4A2 2 0 003 8v8a2 2 0 001 1.73l7 4a2 2 0 002 0l7-4A2 2 0 0021 16z"/></svg>
+        <span>Estoque</span>
+        <span class="sb-badge">2</span>
+      </div>
+
+      <div class="sb-section-label" style="margin-top:8px">Gestão</div>
+      <div class="sb-item" id="ni-funcionarios" onclick="nav('funcionarios')">
+        <svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75"/></svg>
+        <span>Equipe</span>
+      </div>
+      <div class="sb-item" id="ni-fornecedores" onclick="nav('fornecedores')">
+        <svg viewBox="0 0 24 24"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 00-2-2h-4a2 2 0 00-2 2v16"/></svg>
+        <span>Fornecedores</span>
+      </div>
+      <div class="sb-item" id="ni-entrega" onclick="nav('entrega')">
+        <svg viewBox="0 0 24 24"><rect x="1" y="3" width="15" height="13"/><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg>
+        <span>Entregas</span>
+      </div>
+    </nav>
+
+    <div class="sb-footer">
+      <div class="sb-user" onclick="goLogin()">
+        <div class="sb-avatar">C</div>
+        <div class="sb-user-info">
+          <div class="sb-user-name">Carlos</div>
+          <div class="sb-user-role">Administrador</div>
+        </div>
+        <svg viewBox="0 0 24 24" style="width:14px;height:14px;stroke:var(--text3);fill:none;stroke-width:2;flex-shrink:0"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+      </div>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <div id="main">
+
+    <!-- TOPBAR -->
+    <div id="topbar">
+      <div>
+        <div class="topbar-title" id="topbar-title">Início</div>
+        <div class="topbar-sub" id="topbar-sub">Bem-vindo ao Frango UAI</div>
+      </div>
+      <div class="topbar-right">
+        <div class="topbar-notif">🔔<div class="notif-dot"></div></div>
+        <button class="topbar-btn primary" id="primary-action" onclick="nav('pedidos')">
+          <svg viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          Novo Pedido
+        </button>
+      </div>
+    </div>
+
+    <!-- CONTENT -->
+    <div id="content">
+
+      <!-- ── INÍCIO ── -->
+      <div id="page-capa" class="page active">
+        <div class="capa-hero">
+          <h1>Bom dia, Carlos 👋</h1>
+          <p>Aqui está um resumo do sistema Frango UAI.</p>
+          <div class="info-chips">
+            <div class="chip">20 funcionários</div>
+            <div class="chip"><b>1.200</b> pedidos/semana</div>
+            <div class="chip">500 clientes/fim de semana</div>
+            <div class="chip">Sistema <b>ativo</b></div>
+          </div>
+        </div>
+
+        <div class="section-label">Módulos do sistema</div>
+        <div class="mod-grid">
+          <div class="mod-card" onclick="nav('dashboard')"><div class="mod-num">01</div><div class="mod-icon">📊</div><div class="mod-title">Dashboard</div><div class="mod-desc">Visão geral em tempo real</div></div>
+          <div class="mod-card" onclick="nav('pedidos')"><div class="mod-num">02</div><div class="mod-icon">📋</div><div class="mod-title">Pedidos</div><div class="mod-desc">Kanban e controle de status</div></div>
+          <div class="mod-card" onclick="nav('estoque')"><div class="mod-num">03</div><div class="mod-icon">📦</div><div class="mod-title">Estoque</div><div class="mod-desc">Insumos e alertas automáticos</div></div>
+          <div class="mod-card" onclick="nav('funcionarios')"><div class="mod-num">04</div><div class="mod-icon">👥</div><div class="mod-title">Equipe</div><div class="mod-desc">20 funcionários cadastrados</div></div>
+          <div class="mod-card" onclick="nav('fornecedores')"><div class="mod-num">05</div><div class="mod-icon">🏭</div><div class="mod-title">Fornecedores</div><div class="mod-desc">Cadastro e chat integrado</div></div>
+          <div class="mod-card" onclick="nav('entrega')"><div class="mod-num">06</div><div class="mod-icon">🛵</div><div class="mod-title">Entregas</div><div class="mod-desc">Rotas e entregadores ao vivo</div></div>
+        </div>
+      </div>
+
+      <!-- ── DASHBOARD ── -->
+      <div id="page-dashboard" class="page">
+        <div class="alert a-danger mb-16"><i class="alert-icon">!</i><span>3 pedidos estão atrasados há mais de 40 minutos. Verifique a aba Pedidos.</span></div>
+
+        <div class="grid-4 mb-16">
+          <div class="stat"><div class="stat-label">Pedidos hoje</div><div class="stat-value accent">247</div><div class="stat-sub">↑ 18% vs ontem</div></div>
+          <div class="stat"><div class="stat-label">Aguardando</div><div class="stat-value danger">38</div><div class="stat-sub">3 em atraso</div></div>
+          <div class="stat"><div class="stat-label">Em entrega</div><div class="stat-value warn">14</div><div class="stat-sub">6 entregadores ativos</div></div>
+          <div class="stat"><div class="stat-label">Concluídos</div><div class="stat-value">195</div><div class="stat-sub">96.2% taxa de sucesso</div></div>
+        </div>
+
+        <div class="grid-main">
+          <div class="gap-16">
+            <div class="card">
+              <div class="card-head"><span class="card-title">Pedidos por hora — hoje</span><span class="pill p-gray">Dom, 08/06</span></div>
+              <div class="card-body">
+                <div class="bar-chart">
+                  <div class="bar past" style="height:22%"></div>
+                  <div class="bar past" style="height:18%"></div>
+                  <div class="bar past" style="height:34%"></div>
+                  <div class="bar past" style="height:55%"></div>
+                  <div class="bar past" style="height:70%"></div>
+                  <div class="bar past" style="height:85%"></div>
+                  <div class="bar now"  style="height:100%"></div>
+                  <div class="bar"      style="height:70%;opacity:.25"></div>
+                  <div class="bar"      style="height:55%;opacity:.15"></div>
+                </div>
+                <div class="bar-labels"><span>08h</span><span>10h</span><span>12h</span><span>14h</span><span>16h</span></div>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-head"><span class="card-title">Últimos pedidos</span><span class="card-action" onclick="nav('pedidos')">Ver todos →</span></div>
+              <div class="card-body-flush">
+                <table>
+                  <thead><tr><th>#</th><th>Cliente</th><th>Itens</th><th>Valor</th><th>Hora</th><th>Status</th></tr></thead>
+                  <tbody>
+                    <tr><td class="td-mono">#1247</td><td>Maria Santos</td><td>2 Frangos + Acomp.</td><td class="td-mono">R$ 68</td><td class="td-mono">14:28</td><td><span class="pill p-green"><span class="pill-dot"></span>Entregue</span></td></tr>
+                    <tr><td class="td-mono">#1246</td><td>João Pereira</td><td>1 Frango + Arroz</td><td class="td-mono">R$ 45</td><td class="td-mono">14:15</td><td><span class="pill p-warn"><span class="pill-dot"></span>Em entrega</span></td></tr>
+                    <tr><td class="td-mono">#1245</td><td>Ana Lima</td><td>3 Frangos</td><td class="td-mono">R$ 90</td><td class="td-mono">13:55</td><td><span class="pill p-gray"><span class="pill-dot"></span>Preparando</span></td></tr>
+                    <tr><td class="td-mono">#1244</td><td>Carlos Souza</td><td>1 Frango + Bebida</td><td class="td-mono">R$ 52</td><td class="td-mono">13:40</td><td><span class="pill p-red"><span class="pill-dot"></span>Atrasado</span></td></tr>
+                    <tr><td class="td-mono">#1243</td><td>Paula Rodrigues</td><td>2 Frangos</td><td class="td-mono">R$ 60</td><td class="td-mono">13:20</td><td><span class="pill p-green"><span class="pill-dot"></span>Entregue</span></td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <div class="gap-16">
+            <div class="card">
+              <div class="card-head"><span class="card-title">Alertas</span></div>
+              <div class="card-body">
+                <div class="alert a-danger"><i class="alert-icon">↓</i><span><b>Frango inteiro</b> — 12 un. (mín. 50)</span></div>
+                <div class="alert a-warn"><i class="alert-icon">↓</i><span><b>Carvão</b> — 8 sacos (mín. 10)</span></div>
+                <div class="alert a-warn"><i class="alert-icon">↓</i><span><b>Refrigerante</b> — 28 un.</span></div>
+                <div class="alert a-green"><i class="alert-icon">✓</i><span>3 fornecedores online no chat</span></div>
+              </div>
+            </div>
+            <div class="card">
+              <div class="card-head"><span class="card-title">Equipe — turno atual</span><span class="card-action" onclick="nav('funcionarios')">Ver todos →</span></div>
+              <div class="card-body-flush">
+                <div class="list-row"><div class="li-icon">👑</div><div class="li-info"><div class="li-name">Carlos Silva</div><div class="li-sub">Administrador</div></div><div class="li-right"><span class="pill p-green"><span class="pill-dot"></span>Ativo</span></div></div>
+                <div class="list-row"><div class="li-icon">👤</div><div class="li-info"><div class="li-name">João Santos</div><div class="li-sub">Atendente</div></div><div class="li-right"><span class="pill p-green"><span class="pill-dot"></span>Ativo</span></div></div>
+                <div class="list-row"><div class="li-icon">🛵</div><div class="li-info"><div class="li-name">Pedro Lima</div><div class="li-sub">Entregador</div></div><div class="li-right"><span class="pill p-warn"><span class="pill-dot"></span>Em rota</span></div></div>
+                <div class="list-row"><div class="li-icon">🛵</div><div class="li-info"><div class="li-name">Ana Oliveira</div><div class="li-sub">Entregadora</div></div><div class="li-right"><span class="pill p-warn"><span class="pill-dot"></span>Em rota</span></div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── PEDIDOS ── -->
+      <div id="page-pedidos" class="page">
+        <div class="grid-4 mb-16">
+          <div class="stat"><div class="stat-label">Total hoje</div><div class="stat-value accent">247</div></div>
+          <div class="stat"><div class="stat-label">Novos</div><div class="stat-value warn">38</div></div>
+          <div class="stat"><div class="stat-label">Preparando</div><div class="stat-value">21</div></div>
+          <div class="stat"><div class="stat-label">Concluídos</div><div class="stat-value success">195</div></div>
+        </div>
+
+        <div class="card mb-16">
+          <div class="card-head"><span class="card-title">Fluxo do pedido</span></div>
+          <div class="card-body">
+            <div class="flow-steps">
+              <div class="f-step done"><div class="f-icon">📱</div><div class="f-title">Pedido</div><div class="f-desc">WhatsApp / app</div></div>
+              <div class="f-arrow">›</div>
+              <div class="f-step done"><div class="f-icon">💻</div><div class="f-title">Registro</div><div class="f-desc">Funcionário registra</div></div>
+              <div class="f-arrow">›</div>
+              <div class="f-step done"><div class="f-icon">🔥</div><div class="f-title">Cozinha</div><div class="f-desc">Preparo ~25 min</div></div>
+              <div class="f-arrow">›</div>
+              <div class="f-step done"><div class="f-icon">🛵</div><div class="f-title">Entrega</div><div class="f-desc">Entregador designado</div></div>
+              <div class="f-arrow">›</div>
+              <div class="f-step"><div class="f-icon">✅</div><div class="f-title">Entregue</div><div class="f-desc">Confirmado</div></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><span class="card-title">Kanban de pedidos</span></div>
+          <div class="card-body">
+            <div class="kanban">
+              <div class="k-col">
+                <div class="k-col-head"><span class="k-col-title">Novos</span><span class="k-count">8</span></div>
+                <div class="k-card"><div class="k-num">#1255</div><div class="k-name">Roberto Alves</div><div class="k-det">2 Frangos + Arroz</div><div class="k-foot"><span class="pill p-warn"><span class="pill-dot"></span>Novo</span><span class="k-time">2min</span></div></div>
+                <div class="k-card"><div class="k-num">#1254</div><div class="k-name">Fernanda Costa</div><div class="k-det">1 Frango + Bebida</div><div class="k-foot"><span class="pill p-warn"><span class="pill-dot"></span>Novo</span><span class="k-time">5min</span></div></div>
+                <div class="k-card"><div class="k-num">#1253</div><div class="k-name">Marcos Lima</div><div class="k-det">3 Frangos</div><div class="k-foot"><span class="pill p-warn"><span class="pill-dot"></span>Novo</span><span class="k-time">8min</span></div></div>
+              </div>
+              <div class="k-col">
+                <div class="k-col-head"><span class="k-col-title">Preparando</span><span class="k-count">5</span></div>
+                <div class="k-card"><div class="k-num">#1248</div><div class="k-name">Lucia Mendes</div><div class="k-det">2 Frangos + Acomp.</div><div class="k-foot"><span class="pill p-gray"><span class="pill-dot"></span>Prep.</span><span class="k-time">18min</span></div></div>
+                <div class="k-card"><div class="k-num">#1247</div><div class="k-name">Pedro Nunes</div><div class="k-det">1 Frango + Farofa</div><div class="k-foot"><span class="pill p-gray"><span class="pill-dot"></span>Prep.</span><span class="k-time">22min</span></div></div>
+              </div>
+              <div class="k-col">
+                <div class="k-col-head"><span class="k-col-title">Em entrega</span><span class="k-count">6</span></div>
+                <div class="k-card"><div class="k-num">#1242</div><div class="k-name">Silvia Torres</div><div class="k-det">3 Frangos · Rua A · 3km</div><div class="k-foot"><span class="pill p-green"><span class="pill-dot"></span>Em rota</span><span class="k-time">35min</span></div></div>
+                <div class="k-card"><div class="k-num">#1241</div><div class="k-name">Diego Barbosa</div><div class="k-det">1 Frango · Rua B · 1km</div><div class="k-foot"><span class="pill p-green"><span class="pill-dot"></span>Em rota</span><span class="k-time">28min</span></div></div>
+                <div class="k-card urgent"><div class="k-num">#1238</div><div class="k-name">Carla Duarte</div><div class="k-det">2 Frangos</div><div class="k-foot"><span class="pill p-red"><span class="pill-dot"></span>Atrasado</span><span class="k-time">48min</span></div></div>
+              </div>
+              <div class="k-col">
+                <div class="k-col-head"><span class="k-col-title">Entregues</span><span class="k-count">195</span></div>
+                <div class="k-card" style="opacity:.55"><div class="k-num">#1240</div><div class="k-name">André Gomes</div><div class="k-det">2 Frangos</div><div class="k-foot"><span class="pill p-green"><span class="pill-dot"></span>OK</span><span class="k-time">14:20</span></div></div>
+                <div class="k-card" style="opacity:.55"><div class="k-num">#1239</div><div class="k-name">Isabel Freitas</div><div class="k-det">1 Frango + Arroz</div><div class="k-foot"><span class="pill p-green"><span class="pill-dot"></span>OK</span><span class="k-time">14:12</span></div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── ESTOQUE ── -->
+      <div id="page-estoque" class="page">
+        <div class="alert a-danger mb-16"><i class="alert-icon">!</i><span><b>Frango Inteiro</b> e <b>Carvão</b> estão abaixo do estoque mínimo. Solicite reposição imediatamente.</span></div>
+
+        <div class="grid-4 mb-16">
+          <div class="stat"><div class="stat-label">Total de itens</div><div class="stat-value">24</div></div>
+          <div class="stat"><div class="stat-label">Críticos</div><div class="stat-value danger">2</div><div class="stat-sub">Reposição urgente</div></div>
+          <div class="stat"><div class="stat-label">Atenção</div><div class="stat-value warn">3</div><div class="stat-sub">Estoque baixo</div></div>
+          <div class="stat"><div class="stat-label">Normais</div><div class="stat-value success">19</div></div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-head"><span class="card-title">Insumos principais</span></div>
+            <div class="card-body">
+              <div style="margin-bottom:16px">
+                <div class="est-row"><span class="est-name">🍗 Frango Inteiro</span><span class="est-qty bad">12 un.</span></div>
+                <div class="prog"><div class="prog-fill pf-r" style="width:8%"></div></div>
+                <div class="est-meta"><span>Mínimo: 50 un.</span><span>Máximo: 150 un.</span></div>
+              </div>
+              <div style="margin-bottom:16px">
+                <div class="est-row"><span class="est-name">🪵 Carvão</span><span class="est-qty warn">8 sacos</span></div>
+                <div class="prog"><div class="prog-fill pf-w" style="width:20%"></div></div>
+                <div class="est-meta"><span>Mínimo: 10</span><span>Máximo: 40</span></div>
+              </div>
+              <div style="margin-bottom:16px">
+                <div class="est-row"><span class="est-name">🍚 Arroz</span><span class="est-qty ok">45 kg</span></div>
+                <div class="prog"><div class="prog-fill pf-g" style="width:60%"></div></div>
+                <div class="est-meta"><span>Mínimo: 20 kg</span><span>Máximo: 80 kg</span></div>
+              </div>
+              <div style="margin-bottom:16px">
+                <div class="est-row"><span class="est-name">🧄 Tempero / Sal</span><span class="est-qty ok">30 kg</span></div>
+                <div class="prog"><div class="prog-fill pf-g" style="width:75%"></div></div>
+              </div>
+              <div style="margin-bottom:16px">
+                <div class="est-row"><span class="est-name">🥤 Refrigerante</span><span class="est-qty warn">28 un.</span></div>
+                <div class="prog"><div class="prog-fill pf-w" style="width:35%"></div></div>
+              </div>
+              <div>
+                <div class="est-row"><span class="est-name">📦 Embalagens</span><span class="est-qty ok">320 un.</span></div>
+                <div class="prog"><div class="prog-fill pf-g" style="width:85%"></div></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head"><span class="card-title">Movimentação recente</span></div>
+            <div class="card-body-flush">
+              <table>
+                <thead><tr><th>Item</th><th>Tipo</th><th>Qtd.</th><th>Hora</th><th>Responsável</th></tr></thead>
+                <tbody>
+                  <tr><td>Frango</td><td><span class="pill p-red"><span class="pill-dot"></span>Saída</span></td><td class="td-mono">−8 un.</td><td class="td-mono">14:00</td><td>Maria S.</td></tr>
+                  <tr><td>Arroz</td><td><span class="pill p-red"><span class="pill-dot"></span>Saída</span></td><td class="td-mono">−3 kg</td><td class="td-mono">13:45</td><td>Maria S.</td></tr>
+                  <tr><td>Carvão</td><td><span class="pill p-green"><span class="pill-dot"></span>Entrada</span></td><td class="td-mono">+5 sac</td><td class="td-mono">12:00</td><td>Carlos</td></tr>
+                  <tr><td>Embalagem</td><td><span class="pill p-green"><span class="pill-dot"></span>Entrada</span></td><td class="td-mono">+100</td><td class="td-mono">10:30</td><td>João S.</td></tr>
+                  <tr><td>Frango</td><td><span class="pill p-red"><span class="pill-dot"></span>Saída</span></td><td class="td-mono">−15 un.</td><td class="td-mono">10:00</td><td>Maria S.</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <div style="padding:14px 16px;border-top:1px solid var(--border)">
+              <button class="topbar-btn primary" style="width:100%;justify-content:center" onclick="nav('fornecedores')">Solicitar reposição ao fornecedor →</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── FUNCIONÁRIOS ── -->
+      <div id="page-funcionarios" class="page">
+        <div class="grid-4 mb-16">
+          <div class="stat"><div class="stat-label">Total</div><div class="stat-value">20</div></div>
+          <div class="stat"><div class="stat-label">Ativos agora</div><div class="stat-value success">12</div></div>
+          <div class="stat"><div class="stat-label">Em pausa</div><div class="stat-value">5</div></div>
+          <div class="stat"><div class="stat-label">Folga</div><div class="stat-value">3</div></div>
+        </div>
+
+        <div class="card mb-16">
+          <div class="card-head"><span class="card-title">Turno atual</span></div>
+          <div class="card-body">
+            <div class="func-grid">
+              <div class="func-card"><div class="func-av admin">👑</div><div class="func-name">Carlos Silva</div><div class="func-role">Administrador</div><div class="func-num">1200</div><div class="func-nl">pedidos</div><div style="margin-top:8px"><span class="pill p-green"><span class="pill-dot"></span>Ativo</span></div></div>
+              <div class="func-card"><div class="func-av">👤</div><div class="func-name">João Santos</div><div class="func-role">Atendente</div><div class="func-num">847</div><div class="func-nl">pedidos</div><div style="margin-top:8px"><span class="pill p-green"><span class="pill-dot"></span>Ativo</span></div></div>
+              <div class="func-card"><div class="func-av">👩‍🍳</div><div class="func-name">Maria Souza</div><div class="func-role">Cozinha</div><div class="func-num">620</div><div class="func-nl">preparos</div><div style="margin-top:8px"><span class="pill p-green"><span class="pill-dot"></span>Ativo</span></div></div>
+              <div class="func-card"><div class="func-av">🛵</div><div class="func-name">Pedro Lima</div><div class="func-role">Entregador</div><div class="func-num">312</div><div class="func-nl">entregas</div><div style="margin-top:8px"><span class="pill p-warn"><span class="pill-dot"></span>Em rota</span></div></div>
+              <div class="func-card"><div class="func-av">🛵</div><div class="func-name">Ana Oliveira</div><div class="func-role">Entregadora</div><div class="func-num">289</div><div class="func-nl">entregas</div><div style="margin-top:8px"><span class="pill p-warn"><span class="pill-dot"></span>Em rota</span></div></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><span class="card-title">Lista completa</span></div>
+          <div class="card-body-flush">
+            <table>
+              <thead><tr><th>Nome</th><th>Cargo</th><th>Turno</th><th>Desempenho</th><th>Status</th></tr></thead>
+              <tbody>
+                <tr><td><b>Carlos Silva</b></td><td>Administrador</td><td>08h–18h</td><td class="td-mono">1.200 pedidos</td><td><span class="pill p-green"><span class="pill-dot"></span>Ativo</span></td></tr>
+                <tr><td><b>João Santos</b></td><td>Atendente</td><td>08h–16h</td><td class="td-mono">847 pedidos</td><td><span class="pill p-green"><span class="pill-dot"></span>Ativo</span></td></tr>
+                <tr><td><b>Maria Souza</b></td><td>Cozinha</td><td>08h–16h</td><td class="td-mono">620 preparos</td><td><span class="pill p-green"><span class="pill-dot"></span>Ativo</span></td></tr>
+                <tr><td><b>Pedro Lima</b></td><td>Entregador</td><td>10h–18h</td><td class="td-mono">312 entregas</td><td><span class="pill p-warn"><span class="pill-dot"></span>Em rota</span></td></tr>
+                <tr><td><b>Ana Oliveira</b></td><td>Entregadora</td><td>10h–18h</td><td class="td-mono">289 entregas</td><td><span class="pill p-warn"><span class="pill-dot"></span>Em rota</span></td></tr>
+                <tr><td><b>Lucas Pereira</b></td><td>Atendente</td><td>12h–20h</td><td class="td-mono">541 pedidos</td><td><span class="pill p-green"><span class="pill-dot"></span>Ativo</span></td></tr>
+                <tr><td><b>Bruna Ferreira</b></td><td>Cozinha</td><td>—</td><td class="td-mono">410 preparos</td><td><span class="pill p-red"><span class="pill-dot"></span>Folga</span></td></tr>
+                <tr><td><b>Rafael Costa</b></td><td>Caixa</td><td>08h–16h</td><td class="td-mono">720 transações</td><td><span class="pill p-green"><span class="pill-dot"></span>Ativo</span></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── FORNECEDORES ── -->
+      <div id="page-fornecedores" class="page">
+        <div class="grid-3 mb-16">
+          <div class="stat"><div class="stat-label">Cadastrados</div><div class="stat-value">8</div></div>
+          <div class="stat"><div class="stat-label">Online agora</div><div class="stat-value success">3</div></div>
+          <div class="stat"><div class="stat-label">Pedidos abertos</div><div class="stat-value warn">2</div></div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-head"><span class="card-title">Lista de fornecedores</span></div>
+            <div class="card-body-flush">
+              <table>
+                <thead><tr><th>Fornecedor</th><th>Produto</th><th>Status</th><th>Ação</th></tr></thead>
+                <tbody>
+                  <tr><td><b>🐔 FrangoFarm</b></td><td>Frango inteiro</td><td><span class="pill p-green"><span class="pill-dot"></span>Online</span></td><td><button class="topbar-btn" style="font-size:11px;padding:4px 10px" onclick="void 0">Chat</button></td></tr>
+                  <tr><td><b>🪵 CarvãoTop</b></td><td>Carvão vegetal</td><td><span class="pill p-green"><span class="pill-dot"></span>Online</span></td><td><button class="topbar-btn" style="font-size:11px;padding:4px 10px">Chat</button></td></tr>
+                  <tr><td><b>🍚 ArrozoMax</b></td><td>Arroz / Grãos</td><td><span class="pill p-warn"><span class="pill-dot"></span>Ausente</span></td><td><button class="topbar-btn" style="font-size:11px;padding:4px 10px">Chat</button></td></tr>
+                  <tr><td><b>📦 EmbalaJá</b></td><td>Embalagens</td><td><span class="pill p-green"><span class="pill-dot"></span>Online</span></td><td><button class="topbar-btn" style="font-size:11px;padding:4px 10px">Chat</button></td></tr>
+                  <tr><td><b>🧂 TemperosBom</b></td><td>Temperos / Sal</td><td><span class="pill p-gray"><span class="pill-dot"></span>Offline</span></td><td><button class="topbar-btn" style="font-size:11px;padding:4px 10px">Chat</button></td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <div style="display:flex;align-items:center;gap:8px">
+                <div style="font-size:18px">🐔</div>
+                <div>
+                  <div class="card-title">FrangoFarm</div>
+                  <div style="font-size:10px;color:var(--accent-t);font-weight:600;margin-top:1px">● Online agora</div>
+                </div>
+              </div>
+            </div>
+            <div class="chat-wrap">
+              <div class="chat-list">
+                <div class="chat-contact active"><div class="chat-av">🐔</div><div><div class="chat-cname">FrangoFarm</div><div class="chat-clast">✓ 60 un. confirmadas</div></div></div>
+                <div class="chat-contact"><div class="chat-av">🪵</div><div><div class="chat-cname">CarvãoTop</div><div class="chat-clast">Olá, temos estoque</div></div></div>
+                <div class="chat-contact"><div class="chat-av">📦</div><div><div class="chat-cname">EmbalaJá</div><div class="chat-clast">Pedido confirmado</div></div></div>
+              </div>
+              <div class="chat-main">
+                <div class="chat-header">
+                  <div style="font-size:14px">🐔</div>
+                  <div><div style="font-size:13px;font-weight:600">FrangoFarm</div><div style="font-size:10px;color:var(--text3)">Fornecedor de frango inteiro</div></div>
+                </div>
+                <div class="chat-messages">
+                  <div class="msg msg-in"><div class="msg-bubble">Bom dia! Temos 80 frangos para entrega hoje à tarde.</div><div class="msg-time">10:15</div></div>
+                  <div class="msg msg-out"><div class="msg-bubble">Urgente — estoque crítico. Conseguem até 15h?</div><div class="msg-time">10:22</div></div>
+                  <div class="msg msg-in"><div class="msg-bubble">Confirmado para 14:30. Quantas unidades precisam?</div><div class="msg-time">10:25</div></div>
+                  <div class="msg msg-out"><div class="msg-bubble">Precisamos de 60 unidades para o fim de semana.</div><div class="msg-time">10:28</div></div>
+                  <div class="msg msg-in"><div class="msg-bubble">✓ 60 un. confirmadas para 14:30. NF enviada por e-mail.</div><div class="msg-time">10:30</div></div>
+                </div>
+                <div class="chat-bar">
+                  <input class="chat-in-field" placeholder="Digite uma mensagem...">
+                  <button class="chat-send">Enviar</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── ENTREGAS ── -->
+      <div id="page-entrega" class="page">
+        <div class="alert a-danger mb-16"><i class="alert-icon">!</i><span>2 pedidos em atraso crítico na Zona Leste. Considere realocar entregadores disponíveis.</span></div>
+
+        <div class="grid-4 mb-16">
+          <div class="stat"><div class="stat-label">Em rota</div><div class="stat-value warn">14</div></div>
+          <div class="stat"><div class="stat-label">Atrasadas</div><div class="stat-value danger">3</div><div class="stat-sub">Ação necessária</div></div>
+          <div class="stat"><div class="stat-label">Concluídas</div><div class="stat-value">195</div></div>
+          <div class="stat"><div class="stat-label">Entregadores livres</div><div class="stat-value success">2</div></div>
+        </div>
+
+        <div class="grid-2">
+          <div class="gap-16">
+            <div class="card">
+              <div class="card-head"><span class="card-title">Mapa de entregas</span><span class="pill p-green"><span class="pill-dot"></span>Ao vivo</span></div>
+              <div class="map-box" style="border:none;border-radius:0">
+                <div class="map-grid-bg"></div>
+                <div class="map-center"><p>🗺️ Mapa em tempo real</p><p>GPS dos entregadores ativo</p></div>
+                <div class="map-pin" style="background:var(--accent-t);top:28%;left:22%"></div>
+                <div class="map-pin-label" style="top:20%;left:26%">Pedro</div>
+                <div class="map-pin" style="background:var(--warn-t);top:54%;left:62%;animation-delay:.5s"></div>
+                <div class="map-pin-label" style="top:46%;left:66%">Ana</div>
+                <div class="map-pin" style="background:var(--danger-t);top:68%;left:42%;animation-delay:1s"></div>
+                <div class="map-pin-label" style="top:74%;left:46%;color:var(--danger-t)">Rafa !</div>
+                <div class="map-pin" style="background:var(--accent-t);top:36%;left:74%;animation-delay:.3s"></div>
+                <div class="map-pin-label" style="top:28%;left:76%">Tiago</div>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-head"><span class="card-title">Pedidos atrasados</span></div>
+              <div class="card-body">
+                <div class="alert a-danger"><i class="alert-icon">!</i><span><b>#1238</b> — Carla Duarte · Zona Leste · 48 min</span></div>
+                <div class="alert a-danger"><i class="alert-icon">!</i><span><b>#1231</b> — Fábio Nunes · Zona Leste · 55 min</span></div>
+                <div class="alert a-warn"><i class="alert-icon">⚠</i><span><b>#1245</b> — Grupo ABC · 38 min (próximo do limite)</span></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head"><span class="card-title">Entregadores</span></div>
+            <div class="card-body-flush">
+              <table>
+                <thead><tr><th>Nome</th><th>Pedidos</th><th>Região</th><th>Status</th></tr></thead>
+                <tbody>
+                  <tr><td><b>Pedro Lima</b></td><td class="td-mono">3 em rota</td><td>Centro</td><td><span class="pill p-warn"><span class="pill-dot"></span>Em rota</span></td></tr>
+                  <tr><td><b>Ana Oliveira</b></td><td class="td-mono">2 em rota</td><td>Zona Sul</td><td><span class="pill p-warn"><span class="pill-dot"></span>Em rota</span></td></tr>
+                  <tr><td><b>Rafa Moura</b></td><td class="td-mono">1 atrasado</td><td>Zona Leste</td><td><span class="pill p-red"><span class="pill-dot"></span>Atrasado</span></td></tr>
+                  <tr><td><b>Tiago Neto</b></td><td class="td-mono">2 em rota</td><td>Norte</td><td><span class="pill p-warn"><span class="pill-dot"></span>Em rota</span></td></tr>
+                  <tr><td><b>Claudia Reis</b></td><td class="td-mono">—</td><td>—</td><td><span class="pill p-green"><span class="pill-dot"></span>Disponível</span></td></tr>
+                  <tr><td><b>Bruno Faria</b></td><td class="td-mono">—</td><td>—</td><td><span class="pill p-green"><span class="pill-dot"></span>Disponível</span></td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div><!-- end content -->
+  </div><!-- end main -->
+</div><!-- end app -->
+
+<script>
+const titles = {
+  capa:         ['Início', 'Bem-vindo ao Frango UAI'],
+  dashboard:    ['Dashboard', 'Domingo, 08/06 · 14:32'],
+  pedidos:      ['Pedidos', '247 pedidos hoje'],
+  estoque:      ['Estoque', 'Atualizado às 14:00'],
+  funcionarios: ['Equipe', '20 funcionários cadastrados'],
+  fornecedores: ['Fornecedores', '8 cadastrados · 3 online'],
+  entrega:      ['Entregas', '14 em rota · 3 atrasadas'],
+};
+
+function nav(id) {
+  document.querySelectorAll('#content .page').forEach(p => p.classList.remove('active'));
+  const p = document.getElementById('page-' + id);
+  if (p) { p.classList.add('active'); document.getElementById('content').scrollTop = 0; }
+  document.querySelectorAll('.sb-item').forEach(n => n.classList.remove('active'));
+  const ni = document.getElementById('ni-' + id);
+  if (ni) ni.classList.add('active');
+  if (titles[id]) {
+    document.getElementById('topbar-title').textContent = titles[id][0];
+    document.getElementById('topbar-sub').textContent   = titles[id][1];
+  }
+}
+
+function goApp() {
+  document.getElementById('page-login').style.display = 'none';
+  document.getElementById('page-login').classList.remove('active');
+  document.getElementById('app').style.display = 'flex';
+  nav('dashboard');
+}
+
+function goLogin() {
+  document.getElementById('app').style.display = 'none';
+  const l = document.getElementById('page-login');
+  l.style.display = 'flex';
+  l.classList.add('active');
+}
+
+function setPhoto(input) {
+  if (!input.files || !input.files[0]) return;
+  const file = input.files[0];
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    const src = e.target.result;
+
+    // Update login photo
+    const loginPhoto = document.getElementById('login-photo');
+    const loginPlaceholder = document.getElementById('login-placeholder');
+    loginPhoto.src = src;
+    loginPhoto.style.display = 'block';
+    loginPlaceholder.style.display = 'none';
+
+    // Update sidebar photo
+    const sbPhoto = document.getElementById('sb-photo');
+    const sbPlaceholder = document.getElementById('sb-placeholder');
+    sbPhoto.src = src;
+    sbPhoto.style.display = 'block';
+    sbPlaceholder.style.display = 'none';
+  };
+  reader.readAsDataURL(file);
+}
+
+function seg(btn) {
+  document.querySelectorAll('.seg-opt').forEach(b => b.classList.remove('on'));
+  btn.classList.add('on');
+}
+
+</script>
+</body>
+</html>
